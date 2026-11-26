@@ -1,16 +1,23 @@
 <template>
   <main class="auth-page">
     <!-- A plain link: <nuxt-link> also navigates on click and raced with the animated switch below. -->
-    <a
-      class="auth-lang"
-      :href="otherLocaleHref"
-      :hreflang="otherLocale"
-      @click.prevent="
-        withViewTransition(() => navigateTo(otherLocaleHref), 'locale')
-      "
-    >
-      {{ otherLocale === "ar" ? "عربي" : "English" }}
-    </a>
+    <div class="auth-corner">
+      <a
+        class="auth-lang"
+        :href="otherLocaleHref"
+        :hreflang="otherLocale"
+        @click.prevent="
+          withViewTransition(() => navigateTo(otherLocaleHref), 'locale')
+        "
+      >
+        {{ otherLocale === "ar" ? "عربي" : "English" }}
+      </a>
+      <VIconButton
+        :icon="isDark ? 'sun' : 'moon'"
+        :label="t(isDark ? 'theme_light' : 'theme_dark')"
+        @click="toggleTheme"
+      />
+    </div>
 
     <div class="lock-card">
       <div>
@@ -41,6 +48,12 @@ const { t, locale } = useI18n();
 const localePath = useLocalePath();
 const switchLocalePath = useSwitchLocalePath();
 const auth = useAuthStore();
+const { mode: theme } = storeToRefs(useThemeStore());
+
+const isDark = computed(() => theme.value === "dark");
+const toggleTheme = () => {
+  theme.value = isDark.value ? "light" : "dark";
+};
 
 const otherLocale = computed(() => (locale.value === "ar" ? "en" : "ar"));
 // Each form is its own page, so the language link just keeps the current one.

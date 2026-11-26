@@ -1284,10 +1284,15 @@
     stroke-linecap: round;
     stroke-linejoin: round;
   }
-  .auth-lang {
+  .auth-corner {
     position: absolute;
     inset-block-start: 16px;
     inset-inline-end: 16px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .auth-lang {
     display: inline-flex;
     align-items: center;
     min-height: 44px;

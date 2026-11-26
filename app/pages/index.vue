@@ -19,8 +19,11 @@
           {{ t("recurring") }}<span v-if="recurring.due.length" class="chip-badge">{{ recurring.due.length }}</span>
         </VChip>
       </div>
+
       <category-filter />
+
       <expense-search />
+      
       <date-range-filter />
     </Header>
 
