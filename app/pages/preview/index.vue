@@ -257,7 +257,7 @@ iframe {
   border: 0;
   border-radius: 20px;
   margin-bottom: 12px;
-  box-shadow: 0 12px 40px rgba(15, 23, 42, 0.18);
+  box-shadow: 0 12px 40px rgba(11, 31, 30, 0.18);
   max-width: none;
 }
 </style>

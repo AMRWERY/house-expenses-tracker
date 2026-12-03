@@ -16,9 +16,9 @@ A very simple, clean, friendly web app for managing household expenses. Mobile-f
 
 | Role | Name | Hex |
 |---|---|---|
-| Primary | Emerald | `#10B981` |
-| Primary Hover | Emerald Dark | `#059669` |
-| Primary Soft (bg tint) | Emerald 50 | `#ECFDF5` |
+| Primary | Deep Teal | `#0F766E` |
+| Primary Hover | Teal 800 | `#115E59` |
+| Primary Soft (bg tint) | Teal 50 | `#F0FDFA` |
 | Income / Positive | Green | `#22C55E` |
 | Expense / Negative | Red | `#EF4444` |
 | Warning (near limit) | Amber | `#F59E0B` |
@@ -28,26 +28,26 @@ A very simple, clean, friendly web app for managing household expenses. Mobile-f
 
 | Role | Hex |
 |---|---|
-| Background | `#F8FAFC` |
+| Background | `#F6F8F8` |
 | Surface (cards) | `#FFFFFF` |
-| Surface Alt (inputs, chips) | `#F1F5F9` |
-| Border | `#E2E8F0` |
-| Text Primary | `#0F172A` |
-| Text Secondary | `#64748B` |
+| Surface Alt (inputs, chips) | `#EDF2F2` |
+| Border | `#D9E2E2` |
+| Text Primary | `#0B1F1E` |
+| Text Secondary | `#5B6E6D` |
 | Text Disabled | `#94A3B8` |
 
 ### Dark Theme
 
 | Role | Hex |
 |---|---|
-| Background | `#0F172A` |
-| Surface (cards) | `#1E293B` |
-| Surface Alt (inputs, chips) | `#273449` |
-| Border | `#334155` |
-| Text Primary | `#F1F5F9` |
-| Text Secondary | `#94A3B8` |
+| Background | `#0B1514` |
+| Surface (cards) | `#12201F` |
+| Surface Alt (inputs, chips) | `#1B2D2B` |
+| Border | `#29403D` |
+| Text Primary | `#ECF5F4` |
+| Text Secondary | `#90A8A5` |
 | Text Disabled | `#64748B` |
-| Primary (slightly brighter) | `#34D399` |
+| Primary (slightly brighter) | `#2DD4BF` |
 
 ### Category Colors (same in both themes, softer tint in dark)
 

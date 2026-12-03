@@ -1,32 +1,32 @@
 :root {
-  --primary: #10b981;
-  --primary-hover: #059669;
+  --primary: #0f766e;
+  --primary-hover: #115e59;
   --on-primary: #ffffff;
-  --primary-soft: #ecfdf5;
+  --primary-soft: #f0fdfa;
   --expense: #dc2626; /* darker than #EF4444 to pass AA on white */
-  --bg: #f8fafc;
+  --bg: #f6f8f8;
   --surface: #ffffff;
-  --surface-alt: #f1f5f9;
-  --border: #e2e8f0;
-  --text: #0f172a;
-  --text-2: #64748b;
-  --shadow: 0 1px 3px rgba(15, 23, 42, 0.06), 0 8px 24px rgba(15, 23, 42, 0.06);
+  --surface-alt: #edf2f2;
+  --border: #d9e2e2;
+  --text: #0b1f1e;
+  --text-2: #5b6e6d;
+  --shadow: 0 1px 3px rgba(11, 31, 30, 0.06), 0 8px 24px rgba(11, 31, 30, 0.06);
   --tint: 14%;
   --font: "Cairo", "Tajawal", system-ui, sans-serif;
 }
 
 :root[data-theme="dark"] {
-  --primary: #34d399;
-  --primary-hover: #10b981;
-  --on-primary: #052e22;
-  --primary-soft: #12352b;
+  --primary: #2dd4bf;
+  --primary-hover: #14b8a6;
+  --on-primary: #04211e;
+  --primary-soft: #10302c;
   --expense: #f87171;
-  --bg: #0f172a;
-  --surface: #1e293b;
-  --surface-alt: #273449;
-  --border: #334155;
-  --text: #f1f5f9;
-  --text-2: #94a3b8;
+  --bg: #0b1514;
+  --surface: #12201f;
+  --surface-alt: #1b2d2b;
+  --border: #29403d;
+  --text: #ecf5f4;
+  --text-2: #90a8a5;
   --shadow: none;
   --tint: 22%;
   color-scheme: dark;
@@ -814,7 +814,7 @@
     place-items: center;
     background: var(--primary);
     color: var(--on-primary);
-    box-shadow: 0 8px 24px rgba(16, 185, 129, 0.35);
+    box-shadow: 0 8px 24px rgba(15, 118, 110, 0.35);
     transition:
       transform 0.2s,
       background-color 0.2s;
@@ -928,7 +928,7 @@
     background: var(--surface);
     border-radius: 28px 28px 0 0;
     padding: 8px 20px max(24px, env(safe-area-inset-bottom));
-    box-shadow: 0 -8px 40px rgba(15, 23, 42, 0.18);
+    box-shadow: 0 -8px 40px rgba(11, 31, 30, 0.18);
   }
   :root[data-theme="dark"] .sheet {
     border: 1px solid var(--border);
@@ -1217,7 +1217,7 @@
     inset-inline-start: calc(4px + var(--i) * (100% - 8px) / var(--n));
     background: var(--surface);
     border-radius: 10px;
-    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.12);
+    box-shadow: 0 1px 3px rgba(11, 31, 30, 0.12);
     transition:
       inset-inline-start 0.25s ease,
       background-color 0.3s;

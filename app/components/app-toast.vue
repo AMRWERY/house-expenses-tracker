@@ -47,7 +47,7 @@ const { toast } = storeToRefs(toastStore);
   color: var(--text);
   border: 1px solid var(--border);
   font-size: 15px;
-  box-shadow: 0 12px 32px rgba(15, 23, 42, 0.18);
+  box-shadow: 0 12px 32px rgba(11, 31, 30, 0.18);
 }
 
 .toast-center {
