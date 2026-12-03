@@ -1,4 +1,5 @@
 import { budgetLevel, type BudgetLevel } from "#shared/utils/budgetAlerts";
+import { SAVINGS_KEY, periodOfRecord } from "#shared/utils/period";
 
 interface AlertRecord {
   scope: string;
@@ -46,13 +47,15 @@ export const useBudgetAlertsStore = defineStore("budgetAlerts", () => {
     const spentBy = new Map<string, number>();
     let monthSpent = 0;
     for (const e of expensesStore.expenses) {
-      if (e.y !== y || e.m !== m) continue;
+      const p = periodOfRecord(e);
+      if (p.y !== y || p.m !== m || e.cat === SAVINGS_KEY) continue; // savings are deposits, not spending
       spentBy.set(e.cat, (spentBy.get(e.cat) ?? 0) + e.amount);
       monthSpent += e.amount;
     }
 
     const budgets: { scope: string; name: string; level: BudgetLevel }[] = [];
     for (const c of categoriesStore.all) {
+      if (c.key === SAVINGS_KEY) continue;
       const a = categoriesStore.availableFor(c, y, m);
       if (!a) continue;
       budgets.push({ scope: c.key, name: categoriesStore.label(c.key), level: budgetLevel(spentBy.get(c.key) ?? 0, a.available) });

@@ -8,6 +8,7 @@ export const CATEGORY_KEYS = [
   "education",
   "fun",
   "other",
+  "savings",
 ] as const;
 
 export type CategoryKey = (typeof CATEGORY_KEYS)[number];
@@ -21,4 +22,5 @@ export const CATEGORY_COLORS: Record<CategoryKey, string> = {
   education: "#06B6D4",
   fun: "#F43F5E",
   other: "#64748B",
+  savings: "#10B981",
 };

@@ -1,4 +1,5 @@
 import type { Income, IncomeDraft } from "~/types/stores/incomeStore";
+import { periodOf, periodOfRecord } from "#shared/utils/period";
 
 /**
  * Money coming in. It is kept apart from expenses (it never counts against a category budget) and from the month's main
@@ -17,7 +18,10 @@ export const useIncomeStore = defineStore("income", () => {
   /** Income in the viewed month, newest day first. */
   const monthIncomes = computed(() =>
     incomes.value
-      .filter((i) => i.y === expensesStore.view.y && i.m === expensesStore.view.m)
+      .filter((i) => {
+        const p = periodOfRecord(i);
+        return p.y === expensesStore.view.y && p.m === expensesStore.view.m;
+      })
       .sort((a, b) => b.day - a.day || b.id - a.id),
   );
   /** Income inside a period (YYYY-MM-DD, inclusive). */
@@ -57,7 +61,7 @@ export const useIncomeStore = defineStore("income", () => {
       ? { id: id ?? Math.max(0, ...incomes.value.map((i) => i.id)) + 1, ...body }
       : await $fetch<Income>(id ? `/api/incomes/${id}` : "/api/incomes", { method: id ? "PUT" : "POST", body });
     incomes.value = id ? incomes.value.map((i) => (i.id === id ? record : i)) : [...incomes.value, record];
-    expensesStore.view = { y: record.y, m: record.m }; // jump to the month it belongs in, so it is visible
+    expensesStore.view = periodOf(record.y, record.m, record.day); // jump to the month it belongs in, so it is visible
     toastStore.show({ text: nuxtApp.$i18n.t(id ? "income_updated" : "income_added") });
   };
 

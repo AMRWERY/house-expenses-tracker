@@ -1,6 +1,7 @@
 import type { Expense, ExpenseDraft } from "~/types/utils";
 import { isSearchActive, matchesSearch, parseAmountBound, type SearchFilter } from "~/utils/search";
 import { EARLIEST_DATE_ISO, MAX_YEAR, MIN_YEAR } from "#shared/utils/limits";
+import { SAVINGS_KEY, periodOf, periodOfRecord } from "#shared/utils/period";
 
 /**
  * The signed-in person's expenses and the month being viewed.
@@ -15,8 +16,9 @@ export const useExpensesStore = defineStore("expenses", () => {
   const today = new Date(
     typeof query.today === "string" ? `${query.today}T12:00:00` : Date.now(),
   );
-  const current = { y: today.getFullYear(), m: today.getMonth() };
-  const todayISO = toISODate(current.y, current.m, today.getDate());
+  // The budget month today belongs to (a month runs from the 28th to the 27th, see shared/utils/period.ts)
+  const current = periodOf(today.getFullYear(), today.getMonth(), today.getDate());
+  const todayISO = toISODate(today.getFullYear(), today.getMonth(), today.getDate());
 
   // ---- State
   const expenses = ref<Expense[]>(demo ? buildDemoExpenses(today) : []);
@@ -46,7 +48,10 @@ export const useExpensesStore = defineStore("expenses", () => {
   // ---- Getters
   /** Everything spent in the viewed month (budgets are measured against this, ignoring the filter). */
   const monthItems = computed(() =>
-    expenses.value.filter((e) => e.y === view.value.y && e.m === view.value.m),
+    expenses.value.filter((e) => {
+      const p = periodOfRecord(e);
+      return p.y === view.value.y && p.m === view.value.m;
+    }),
   );
   /** What the home page lists: the viewed month, narrowed by the category filter. */
   /** The picked range, earliest date first (the two pickers can be filled in any order); null until both are set. */
@@ -84,7 +89,8 @@ export const useExpensesStore = defineStore("expenses", () => {
     const byCat = filterCat.value ? scoped.value.filter((e) => e.cat === filterCat.value) : scoped.value;
     return searchActive.value ? byCat.filter((e) => matchesSearch({ ...e, paymentLabel: payLabel(e) }, searchFilter.value)) : byCat;
   });
-  const total = computed(() => items.value.reduce((s, e) => s + e.amount, 0));
+  /** What was spent. Money put in the savings category is not spending, so it is left out. */
+  const total = computed(() => items.value.reduce((s, e) => (e.cat === SAVINGS_KEY ? s : s + e.amount), 0));
 
   /** Merchant names used before (most recent first): suggestions for the merchant field. */
   const merchants = computed(() => {
@@ -103,7 +109,8 @@ export const useExpensesStore = defineStore("expenses", () => {
     items.value.forEach((e) => byCat.set(e.cat, [...(byCat.get(e.cat) ?? []), e]));
     // The expense being added gets its category group (and a skeleton row) right away.
     const p = pending.value;
-    const pendingCat = p && p.y === view.value.y && p.m === view.value.m ? p.cat : null;
+    const pp = p ? periodOf(p.y, p.m, p.day) : null;
+    const pendingCat = p && pp && pp.y === view.value.y && pp.m === view.value.m ? p.cat : null;
     if (pendingCat !== null && !byCat.has(pendingCat)) byCat.set(pendingCat, []);
     return [...byCat.entries()]
       .map(([cat, list]) => ({
@@ -112,7 +119,7 @@ export const useExpensesStore = defineStore("expenses", () => {
         total: list.reduce((s, e) => s + e.amount, 0),
         pending: cat === pendingCat,
         /** whole percent of everything listed (the month, or the filtered category) */
-        share: total.value > 0 ? Math.round((list.reduce((s, e) => s + e.amount, 0) / total.value) * 100) : 0,
+        share: cat !== SAVINGS_KEY && total.value > 0 ? Math.round((list.reduce((s, e) => s + e.amount, 0) / total.value) * 100) : 0,
       }))
       .sort((a, b) => b.total - a.total);
   });
@@ -187,7 +194,7 @@ export const useExpensesStore = defineStore("expenses", () => {
     if (editing) busyId.value = id;
     // Adding: go to the month it belongs in and show a skeleton row for it while the server works.
     else {
-      view.value = { y, m: mo - 1 };
+      view.value = periodOf(y, mo - 1, d);
       if (filterCat.value && filterCat.value !== data.cat) filterCat.value = null;
       pending.value = { y, m: mo - 1, day: d, cat: data.cat };
     }
@@ -215,7 +222,7 @@ export const useExpensesStore = defineStore("expenses", () => {
     expenses.value = editing
       ? expenses.value.map((e) => (e.id === id ? record : e))
       : [...expenses.value, record];
-    view.value = { y, m: mo - 1 };
+    view.value = periodOf(y, mo - 1, d);
     // A category filter would hide an expense saved under a different category until a reload.
     if (filterCat.value && filterCat.value !== data.cat) filterCat.value = null;
   };

@@ -1,3 +1,13 @@
+import { SAVINGS_KEY, periodOfRecord } from "#shared/utils/period";
+
+/** What one category gets in one budget month. `m` is 0-based (like Date). */
+export interface MonthBudget {
+  y: number;
+  m: number;
+  cat: string;
+  amount: number;
+}
+
 /** The main amount for one month. `m` is 0-based (like Date). */
 export interface MonthAmount {
   y: number;
@@ -8,9 +18,10 @@ export interface MonthAmount {
 const round2 = (n: number) => Math.round(n * 100) / 100;
 
 /**
- * The main amount a person sets for each month (e.g. 8000 or 10000). Every month has its own, so a new
- * month starts without one and the home page asks for it. Everything the person spends comes off it
- * ("left"); the category budgets are shown as money "set aside" out of it.
+ * The salary (main amount) a person sets for each budget month, and how it is split between the categories for that month.
+ * Every month has its own, so a new month starts without them and the home page asks for them. Everything the person spends
+ * comes off the salary ("left"); the category amounts are shown as money "set aside" out of it. Money put in the savings
+ * category is not spending, but it is out of reach too, so it comes off "left" as well.
  */
 export const useMonthAmountStore = defineStore("monthAmount", () => {
   const expensesStore = useExpensesStore();
@@ -19,6 +30,10 @@ export const useMonthAmountStore = defineStore("monthAmount", () => {
 
   // ---- State
   const amounts = ref<MonthAmount[]>([]);
+  /** The per-category amounts of every planned month. */
+  const budgets = ref<MonthBudget[]>([]);
+  /** Months whose start dialog was closed without saving, so it does not pop up again until the page is reloaded. */
+  const dismissed = ref(new Set<string>());
   const loaded = ref(false);
   /** The "set the amount" sheet: whether it is open, and the last save outcome. */
   const sheetOpen = ref(false);
@@ -30,19 +45,41 @@ export const useMonthAmountStore = defineStore("monthAmount", () => {
   /** The main amount for a month, or null when none was set. */
   const amountFor = (y: number, m: number) => byMonth.value.get(`${y}-${m}`) ?? null;
 
-  /** Everything spent in a month (the category filter doesn't matter here). */
+  /** What a category gets in a month, or null when nothing was set for it. */
+  const budgetFor = (y: number, m: number, cat: string) =>
+    budgets.value.find((b) => b.y === y && b.m === m && b.cat === cat)?.amount ?? null;
+  /** Whether the month was planned (any category got an amount): then only those amounts count, not the old fixed budgets. */
+  const hasBudgets = (y: number, m: number) => budgets.value.some((b) => b.y === y && b.m === m);
+
+  /** Everything spent in a month (the category filter doesn't matter here). Savings are deposits, so they are left out. */
   const spentIn = (y: number, m: number) =>
-    round2(expensesStore.expenses.reduce((s, e) => (e.y === y && e.m === m ? s + e.amount : s), 0));
+    round2(
+      expensesStore.expenses.reduce((s, e) => {
+        const p = periodOfRecord(e);
+        return p.y === y && p.m === m && e.cat !== SAVINGS_KEY ? s + e.amount : s;
+      }, 0),
+    );
+  /** Everything put in the savings category in a month (it starts at 0 every month). */
+  const savedIn = (y: number, m: number) =>
+    round2(
+      expensesStore.expenses.reduce((s, e) => {
+        const p = periodOfRecord(e);
+        return p.y === y && p.m === m && e.cat === SAVINGS_KEY ? s + e.amount : s;
+      }, 0),
+    );
 
   /** The month being viewed on the home page. */
   const view = computed(() => expensesStore.view);
   const amount = computed(() => amountFor(view.value.y, view.value.m));
   const spent = computed(() => spentIn(view.value.y, view.value.m));
-  /** What's left of the main amount (negative = over). Null while the month has no amount. */
-  const left = computed(() => (amount.value === null ? null : round2(amount.value - spent.value)));
+  const saved = computed(() => savedIn(view.value.y, view.value.m));
+  /** What's left of the main amount (negative = over): neither spent nor put in savings. Null while the month has no amount. */
+  const left = computed(() => (amount.value === null ? null : round2(amount.value - spent.value - saved.value)));
 
-  /** All category budgets together: the money set aside out of the main amount. */
-  const setAside = computed(() => round2(categoriesStore.all.reduce((s, c) => s + (c.budget ?? 0), 0)));
+  /** All category amounts of the viewed month together: the money set aside out of the main amount. */
+  const setAside = computed(() =>
+    round2(categoriesStore.all.reduce((s, c) => s + (categoriesStore.baseBudgetFor(c, view.value.y, view.value.m) ?? 0), 0)),
+  );
   /** The part of the main amount no category has claimed yet (negative = budgets add up to more). */
   const notSetAside = computed(() => (amount.value === null ? null : round2(amount.value - setAside.value)));
 
@@ -57,13 +94,18 @@ export const useMonthAmountStore = defineStore("monthAmount", () => {
   const load = async () => {
     if (loaded.value || demo) return;
     const fetcher = useRequestFetch(); // forwards the session cookie during SSR
-    amounts.value = await fetcher<MonthAmount[]>("/api/month-amounts");
+    [amounts.value, budgets.value] = await Promise.all([
+      fetcher<MonthAmount[]>("/api/month-amounts"),
+      fetcher<MonthBudget[]>("/api/month-budgets"),
+    ]);
     loaded.value = true;
   };
 
   /** Forget the previous user's data (on sign-out). */
   const reset = () => {
     amounts.value = [];
+    budgets.value = [];
+    dismissed.value = new Set();
     loaded.value = false;
     sheetOpen.value = false;
     saving.value = false;
@@ -76,19 +118,42 @@ export const useMonthAmountStore = defineStore("monthAmount", () => {
   };
   const closeSheet = () => {
     sheetOpen.value = false;
+    // Closed without a salary: do not ask again for this month until the page is reloaded (the card still offers it).
+    if (amount.value === null) dismissed.value = new Set(dismissed.value).add(`${view.value.y}-${view.value.m}`);
   };
 
-  /** Save the viewed month's amount. The server must accept it before the sheet closes. */
-  const save = async (value: number) => {
+  /**
+   * The start-of-month dialog: opens by itself when the budget month being viewed is the current one and has no salary yet.
+   * Returns whether it opened.
+   */
+  const askIfNeeded = () => {
+    const { current } = expensesStore;
+    if (sheetOpen.value || !loaded.value || amount.value !== null) return false;
+    if (view.value.y !== current.y || view.value.m !== current.m) return false;
+    if (dismissed.value.has(`${current.y}-${current.m}`)) return false;
+    openSheet();
+    return true;
+  };
+
+  /**
+   * Save the viewed month's salary and how it is split between the categories (`split`: category key -> amount; zero = nothing).
+   * The server must accept both before the sheet closes.
+   */
+  const save = async (value: number, split: Record<string, number>) => {
     if (saving.value) return;
     saving.value = true;
     saveError.value = "";
     const { y, m } = view.value;
+    const list = Object.entries(split)
+      .map(([cat, a]) => ({ cat, amount: round2(a) }))
+      .filter((b) => b.amount > 0);
     try {
       const record = demo
         ? { y, m, amount: round2(value) }
         : await $fetch<MonthAmount>("/api/month-amounts", { method: "PUT", body: { y, m, amount: value } });
+      if (!demo) await $fetch("/api/month-budgets", { method: "PUT", body: { y, m, budgets: list } });
       amounts.value = [...amounts.value.filter((a) => !(a.y === record.y && a.m === record.m)), record];
+      budgets.value = [...budgets.value.filter((b) => !(b.y === y && b.m === m)), ...list.map((b) => ({ y, m, ...b }))];
       sheetOpen.value = false;
     } catch {
       saveError.value = "save_failed";
@@ -99,18 +164,24 @@ export const useMonthAmountStore = defineStore("monthAmount", () => {
 
   return {
     amounts,
+    budgets,
     loaded,
     sheetOpen,
     saving,
     saveError,
     amount,
     spent,
+    saved,
     left,
     setAside,
     notSetAside,
     canAsk,
     amountFor,
+    budgetFor,
+    hasBudgets,
     spentIn,
+    savedIn,
+    askIfNeeded,
     load,
     reset,
     openSheet,

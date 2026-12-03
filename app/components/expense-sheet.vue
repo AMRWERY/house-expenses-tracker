@@ -28,11 +28,11 @@
         <!-- Category chips -->
         <div class="chips" role="radiogroup" :aria-label="t('category')">
           <VChip
-            v-for="c in categories.all"
+            v-for="c in chipCategories"
             :key="c.key"
             :icon="c.icon"
             :selected="cat === c.key"
-            @click="cat = c.key"
+            @click="pick(c.key)"
           >
             {{ info(c.key).label }}
           </VChip>
@@ -47,13 +47,13 @@
         </div>
 
         <!-- Quick Add: date and note stay out of the way until asked for (today is the default) -->
-        <VButton variant="text" class="more-toggle" :class="{ 'is-open': showMore }" :aria-expanded="showMore" @click="showMore = !showMore">
+        <VButton v-if="!isSavings" variant="text" class="more-toggle" :class="{ 'is-open': showMore }" :aria-expanded="showMore" @click="showMore = !showMore">
           {{ t("more_details") }}
           <app-icon name="chevronDown" />
         </VButton>
 
-        <!-- Date -->
-        <div v-if="showMore" class="field-block">
+        <!-- Date (always shown for savings: it is the only thing besides the amount) -->
+        <div v-if="showMore || isSavings" class="field-block">
           <span class="field-label">{{ t("date") }}</span>
           <label class="field field-date">
             <app-icon name="calendar" />
@@ -69,8 +69,8 @@
           </label>
         </div>
 
-        <!-- Note -->
-        <div v-if="showMore" class="field-block">
+        <!-- Note (not for savings: a deposit has nothing to describe) -->
+        <div v-if="showMore && !isSavings" class="field-block">
           <VTextField
             id="note"
             v-model="note"
@@ -83,7 +83,7 @@
 
         <template v-if="showMore">
           <!-- Merchant (optional), with the names used before as suggestions -->
-          <div class="field-block">
+          <div v-if="!isSavings" class="field-block">
             <VTextField
               id="merchant"
               v-model="merchant"
@@ -100,7 +100,7 @@
           </div>
 
           <!-- Payment method (optional): tap again to clear -->
-          <div class="field-block">
+          <div v-if="!isSavings" class="field-block">
             <span class="field-label" id="pay-label">{{ t("payment_method") }}</span>
             <payment-method-picker v-model="paymentMethod" labelledby="pay-label" />
           </div>
@@ -139,6 +139,7 @@
 
 <script lang="ts" setup>
 import type { PaymentMethod } from "#shared/utils/payment";
+import { SAVINGS_KEY } from "#shared/utils/period";
 
 const { t } = useI18n();
 
@@ -165,6 +166,19 @@ const showMore = ref(mode === "edit");
 const note = ref(e ? (e.titleKey ? t(e.titleKey) : (e.note ?? "")) : "");
 const merchant = ref(e?.merchant ?? "");
 const paymentMethod = ref<PaymentMethod | null>(e?.paymentMethod ?? null);
+const isSavings = computed(() => cat.value === SAVINGS_KEY);
+// Savings take only an amount and a date, so while it is picked it is the only category shown; tapping it again goes back to the
+// category that was picked before it.
+const backCat = ref(categories.all.find((c) => c.key !== SAVINGS_KEY)?.key ?? "");
+const chipCategories = computed(() => (isSavings.value ? categories.all.filter((c) => c.key === SAVINGS_KEY) : categories.all));
+const pick = (key: string) => {
+  if (key === SAVINGS_KEY && isSavings.value) {
+    if (backCat.value) cat.value = backCat.value;
+    return;
+  }
+  if (key === SAVINGS_KEY) backCat.value = cat.value;
+  cat.value = key;
+};
 const { merchants } = storeToRefs(useExpensesStore());
 const amountError = ref(false);
 const amountEl = ref<HTMLInputElement>();
@@ -212,9 +226,9 @@ const submit = () => {
     amount: value,
     cat: cat.value,
     date: date.value || today,
-    note: note.value,
-    merchant: merchant.value,
-    paymentMethod: paymentMethod.value,
+    note: isSavings.value ? "" : note.value,
+    merchant: isSavings.value ? "" : merchant.value,
+    paymentMethod: isSavings.value ? "cash" : paymentMethod.value, // money put in savings is always cash
   });
 };
 

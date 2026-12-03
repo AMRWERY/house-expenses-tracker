@@ -18,8 +18,7 @@
         "
         @click="collapsed = !collapsed"
       >
-        <app-icon :name="category.icon" />
-        <span class="cat-name">{{ category.label }}</span>
+        <span v-if="!isOther" class="cat-name">{{ category.label }}</span>
         <span v-if="share !== null" class="cat-share">{{
           t("share_of_total", { p: share })
         }}</span>
@@ -28,7 +27,7 @@
     </h2>
 
     <!-- What's been spent in this category this month -->
-    <VStatCard class="cat-total" :label="t('total_expenses')" :value="total">
+    <VStatCard class="cat-total" :label="t(cat === SAVINGS_KEY ? 'ma_saved' : 'total_expenses')" :value="total">
 
       <!-- Budget progress: fills from the start, turns amber near the limit and red when over -->
       <div v-if="budget" class="cat-budget" :class="budgetState">
@@ -122,6 +121,7 @@
 <script lang="ts" setup>
 import type { Expense } from "~/types/utils";
 import { budgetLevel } from "#shared/utils/budgetAlerts";
+import { SAVINGS_KEY } from "#shared/utils/period";
 
 const PAGE_SIZE = 8;
 
@@ -142,6 +142,8 @@ const { info } = useCategoryInfo();
 const { dayLabel } = useDateLabels();
 
 const category = computed(() => info(props.cat));
+// The "Other" group shows no name: the default one, or any category the person named the same.
+const isOther = computed(() => props.cat === "other" || category.value.label === t("categories.other"));
 
 const collapsed = ref(false);
 
@@ -237,6 +239,11 @@ const nextIcon = computed(() =>
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+/* With no name (the "Other" group), the share and the chevron still sit at the end of the row. */
+.cat-toggle > :first-child:not(.cat-name) {
+  margin-inline-start: auto;
 }
 
 .cat-share {

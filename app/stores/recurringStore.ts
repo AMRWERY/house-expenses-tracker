@@ -1,6 +1,7 @@
 import type { Expense } from "~/types/utils";
 import type { Recurring, RecurringDraft, RecurringView } from "~/types/stores/recurringStore";
 import { reminderActive } from "#shared/utils/recurrence";
+import { periodOfRecord } from "#shared/utils/period";
 
 /**
  * Recurring expenses: rent, internet, subscriptions. A rule never adds an expense by itself: its next occurrence shows up as
@@ -138,7 +139,8 @@ export const useRecurringStore = defineStore("recurring", () => {
     rules.value = rules.value.map((r) => (r.id === rule.id ? result.rule : r));
     expensesStore.insertRecord(result.expense);
     const { t } = nuxtApp.$i18n;
-    const alert = useBudgetAlertsStore().announceFor(result.expense.y, result.expense.m);
+    const period = periodOfRecord(result.expense);
+    const alert = useBudgetAlertsStore().announceFor(period.y, period.m);
     toastStore.show({ text: alert ? `${t("recurring_confirmed")}. ${alert}` : t("recurring_confirmed") }, alert ? 6000 : 4000);
     return true;
   };

@@ -1,4 +1,5 @@
-import { addDays, daysBetween } from "#shared/utils/recurrence";
+import { daysBetween } from "#shared/utils/recurrence";
+import { periodBounds } from "#shared/utils/period";
 
 const round2 = (n: number) => Math.round(n * 100) / 100;
 
@@ -61,9 +62,5 @@ export const summarize = (i: SummaryInput) => {
   };
 };
 
-/** The last day of a month as YYYY-MM-DD (`m` is 0-based). */
-export const monthBounds = (y: number, m: number) => {
-  const from = `${y}-${String(m + 1).padStart(2, "0")}-01`;
-  const next = m === 11 ? `${y + 1}-01-01` : `${y}-${String(m + 2).padStart(2, "0")}-01`;
-  return { from, to: addDays(next, -1) };
-};
+/** First and last day of a budget month as YYYY-MM-DD (`m` is 0-based): the 28th of the month before up to the 27th. */
+export const monthBounds = (y: number, m: number) => periodBounds(y, m);

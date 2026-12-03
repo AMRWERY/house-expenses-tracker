@@ -1,8 +1,11 @@
 import type { MonthSummary } from "~/types/composables";
+import { SAVINGS_KEY, periodOf } from "#shared/utils/period";
 
 interface SpendRow {
   y: number;
   m: number;
+  /** calendar day: the 28th and later belong to the next budget month */
+  day: number;
   amount: number;
   cat: string;
 }
@@ -16,7 +19,7 @@ const idx = (y: number, m: number) => y * 12 + m;
 const round2 = (n: number) => Math.round(n * 100) / 100;
 
 /**
- * One summary per calendar month, newest first, with no gaps: from the first month that has an expense
+ * One summary per budget month (28th to 27th), newest first, with no gaps: from the first month that has an expense
  * or a main amount up to the current month (or a later month that already has a main amount).
  * A month without records is a zero-spend month. Each month is compared with the calendar month
  * right before it, never with "the previous month that has data".
@@ -36,7 +39,9 @@ export const buildMonthSummaries = (
     return i;
   };
   for (const e of expenses) {
-    const i = touch(e.y, e.m);
+    if (e.cat === SAVINGS_KEY) continue; // deposits are not spending
+    const p = periodOf(e.y, e.m, e.day);
+    const i = touch(p.y, p.m);
     const row = totals.get(i) ?? { total: 0, cats: {} };
     row.total += e.amount;
     row.cats[e.cat] = (row.cats[e.cat] ?? 0) + e.amount;

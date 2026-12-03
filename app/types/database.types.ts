@@ -185,6 +185,36 @@ export type Database = {
         };
         Relationships: []; // foreign keys are listed in supabase/migrations/
       };
+      month_budgets: {
+        Row: {
+          household_id: string;
+          user_id: string | null;
+          y: number;
+          m: number; // 0-based budget month
+          cat: string; // what expenses.cat holds
+          amount: number; // set aside for that category in that month
+          updated_at: string;
+        };
+        Insert: {
+          household_id: string;
+          user_id?: string | null;
+          y: number;
+          m: number;
+          cat: string;
+          amount: number;
+          updated_at?: string;
+        };
+        Update: {
+          household_id?: string;
+          user_id?: string | null;
+          y?: number;
+          m?: number;
+          cat?: string;
+          amount?: number;
+          updated_at?: string;
+        };
+        Relationships: []; // foreign keys are listed in supabase/migrations/
+      };
       expenses: {
         Row: {
           id: number;

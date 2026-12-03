@@ -1,3 +1,5 @@
+import { periodBounds } from "#shared/utils/period";
+
 /** Language-dependent date text for the expense screens (the stores hold only raw numbers). */
 export const useDateLabels = () => {
   const { t, locale } = useI18n();
@@ -13,6 +15,17 @@ export const useDateLabels = () => {
   const monthLabel = computed(() => {
     const { y, m } = expensesStore.view;
     return monthName(y, m);
+  });
+
+  /** "28 Nov – 27 Dec": the days the viewed budget month covers. */
+  const periodLabel = computed(() => {
+    const { y, m } = expensesStore.view;
+    const { from, to } = periodBounds(y, m);
+    const short = (iso: string) => {
+      const [yy = 0, mm = 1, dd = 1] = iso.split("-").map(Number);
+      return new Intl.DateTimeFormat(dateLocale.value, { day: "numeric", month: "short" }).format(new Date(yy, mm - 1, dd));
+    };
+    return t("period_range", { from: short(from), to: short(to) });
   });
 
   /** "Today", "Yesterday" or "5 November" for a day of the viewed month (or of the given year/month, for a date range). */
@@ -36,5 +49,5 @@ export const useDateLabels = () => {
     return new Intl.DateTimeFormat(dateLocale.value, { day: "numeric", month: "short", year: "numeric" }).format(new Date(y, m - 1, d));
   };
 
-  return { dateLocale, monthName, monthLabel, dayLabel, isoLabel };
+  return { dateLocale, monthName, monthLabel, periodLabel, dayLabel, isoLabel };
 };

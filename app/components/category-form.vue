@@ -64,43 +64,6 @@
       </button>
     </div>
 
-    <!-- Monthly budget (optional): every expense in this category is deducted from it -->
-    <label class="field-label cat-label" for="category-budget">{{
-      t("category_budget")
-    }}</label>
-    <div class="field budget-field">
-      <input
-        id="category-budget"
-        v-model="budget"
-        class="field-input budget-input"
-        type="text"
-        inputmode="decimal"
-        autocomplete="off"
-        dir="ltr"
-        placeholder="0"
-        :aria-describedby="'category-budget-hint'"
-        @input="onBudgetInput"
-      />
-      <span class="budget-cur">{{ t("currency") }}</span>
-    </div>
-    <p id="category-budget-hint" class="cat-note">
-      {{ t("category_budget_hint") }}
-    </p>
-    <!-- How much of this month's main amount no category has claimed once this budget is saved -->
-    <p
-      v-if="freeAfter !== null"
-      class="cat-note"
-      :class="{ 'is-over': freeAfter < 0 }"
-      role="status"
-    >
-      {{
-        t(freeAfter < 0 ? "ma_form_exceeds" : "ma_form_free", {
-          amount: formatNumber(Math.abs(freeAfter)),
-          month: monthLabel,
-        })
-      }}
-    </p>
-
     <VError v-if="error" sheet role="alert">
       {{ t(error) }}
     </VError>
@@ -109,8 +72,9 @@
       {{ busy ? t("saving") : t("save") }}
     </VButton>
 
+    <!-- The savings category is always there: it cannot be deleted -->
     <VButton
-      v-if="editing"
+      v-if="editing && editing.key !== SAVINGS_KEY"
       variant="text"
       danger
       :disabled="busy"
@@ -154,6 +118,7 @@
 </template>
 
 <script lang="ts" setup>
+import { SAVINGS_KEY } from "#shared/utils/period";
 const { t } = useI18n();
 
 const sheet = useCategorySheetStore();
@@ -169,36 +134,10 @@ const initialLabel = initial ? labelOf(initial) : "";
 const name = ref(initialLabel);
 const color = ref<string>(initial?.color ?? CATEGORY_COLOR_CHOICES[2]);
 const icon = ref<IconName>(initial?.icon ?? "tag");
-const budget = ref(initial?.budget !== undefined ? String(initial.budget) : "");
 const nameError = ref(false);
 const confirming = ref(false);
 
-// Accept Arabic-Indic digits, keep digits and one decimal point.
-const onBudgetInput = () => {
-  const latin = budget.value
-    .replace(/[٠-٩]/g, (d) => String("٠١٢٣٤٥٦٧٨٩".indexOf(d)))
-    .replace(/[٫,]/g, ".")
-    .replace(/[^0-9.]/g, "");
-  const [int = "", ...rest] = latin.split(".");
-  budget.value = rest.length ? `${int}.${rest.join("")}` : int;
-};
 const nameEl = ref<HTMLInputElement>();
-
-// Budgets are set aside out of the viewed month's main amount: show what stays unclaimed after this change.
-const { monthLabel } = useDateLabels();
-const { amount: mainAmount, setAside } = storeToRefs(useMonthAmountStore());
-const freeAfter = computed(() => {
-  if (mainAmount.value === null) return null;
-  const typed = budget.value.trim() === "" ? 0 : Number(budget.value);
-  const newBudget = Number.isNaN(typed) ? 0 : typed;
-  return (
-    Math.round(
-      (mainAmount.value -
-        (setAside.value - (initial?.budget ?? 0) + newBudget)) *
-        100,
-    ) / 100
-  );
-});
 
 const submit = () => {
   if (!name.value.trim()) {
@@ -210,16 +149,11 @@ const submit = () => {
   const trimmed = name.value.trim();
   const keepDefaultName =
     initial?.defaultKey && !initial.name && trimmed === initialLabel;
-  // Empty budget = none; "0" is a real (spent-out) budget.
-  const budgetValue =
-    budget.value.trim() === "" || Number.isNaN(Number(budget.value))
-      ? null
-      : Number(budget.value);
   sheet.save({
     name: keepDefaultName ? null : trimmed,
     color: color.value,
     icon: icon.value,
-    budget: budgetValue,
+    budget: initial?.budget ?? null, // the monthly amounts are set in the start-of-month dialog; an old fixed budget is kept as is
   });
 };
 

@@ -1,6 +1,7 @@
 import type { Category, CategoryDraft } from "~/types/stores/categoriesStore";
 import { ICONS, type IconName } from "~/utils/icons";
 import { rolloverFor } from "~/utils/rollover";
+import { SAVINGS_KEY, periodOfRecord } from "#shared/utils/period";
 
 /** What the server sends for a category. */
 interface CategoryRecord {
@@ -70,29 +71,44 @@ export const useCategoriesStore = defineStore("categories", () => {
   const spentIndex = computed(() => {
     const index = new Map<string, number>();
     for (const e of expensesStore.expenses) {
-      const k = `${e.cat}|${e.y}|${e.m}`;
+      const p = periodOfRecord(e);
+      const k = `${e.cat}|${p.y}|${p.m}`;
       index.set(k, (index.get(k) ?? 0) + e.amount);
     }
     return index;
   });
 
   /**
+   * What a category gets in a budget month: the amount set in that month's start dialog. Months that were never planned fall back
+   * to the category's own fixed budget (the old way); a planned month uses only what was set in it. Undefined = none.
+   */
+  const baseBudgetFor = (c: Category, y: number, m: number): number | undefined => {
+    const monthAmount = useMonthAmountStore(); // looked up here: that store also uses this one
+    const set = monthAmount.budgetFor(y, m, c.key);
+    if (set !== null) return set;
+    return monthAmount.hasBudgets(y, m) ? undefined : c.budget;
+  };
+
+  /**
    * A category's budget for a month: its base budget plus what rolled over from the months before (only when the person turned
    * rollover on). Null when the category has no budget.
    */
   const availableFor = (c: Category, y: number, m: number): { base: number; rollover: number; available: number } | null => {
-    if (c.budget === undefined) return null;
+    if (c.key === SAVINGS_KEY) return null; // savings take deposits: there is no limit to stay under
+    const base = baseBudgetFor(c, y, m);
+    if (base === undefined) return null;
     const settings = useSettingsStore();
     const since = settings.rolloverEnabled ? settings.rolloverSince : null;
-    if (!since) return { base: c.budget, rollover: 0, available: c.budget };
+    if (!since) return { base, rollover: 0, available: base };
     const r = rolloverFor({
-      base: c.budget,
+      base,
+      baseFor: (yy, mm) => baseBudgetFor(c, yy, mm) ?? 0,
       spentIn: (yy, mm) => spentIndex.value.get(`${c.key}|${yy}|${mm}`) ?? 0,
       since,
       y,
       m,
     });
-    return { base: c.budget, ...r };
+    return { base, ...r };
   };
 
   const budgets = computed(() => {
@@ -170,5 +186,5 @@ export const useCategoriesStore = defineStore("categories", () => {
     }
   };
 
-  return { all, loaded, budgets, budgetSummary, availableFor, byKey, label, load, reset, add, update, remove };
+  return { all, loaded, budgets, budgetSummary, availableFor, baseBudgetFor, byKey, label, load, reset, add, update, remove };
 });

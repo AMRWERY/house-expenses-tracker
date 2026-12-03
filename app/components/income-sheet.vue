@@ -86,6 +86,7 @@
 <script lang="ts" setup>
 import type { Income } from "~/types/stores/incomeStore";
 import { INCOME_SOURCES, type IncomeSource } from "#shared/utils/income";
+import { periodBounds } from "#shared/utils/period";
 
 const { t, locale } = useI18n();
 const store = useIncomeStore();
@@ -126,7 +127,7 @@ const startForm = (income?: Income) => {
     ? toISODate(income.y, income.m, income.day)
     : v.y === expensesStore.current.y && v.m === expensesStore.current.m
       ? todayISO
-      : toISODate(v.y, v.m, 1);
+      : periodBounds(v.y, v.m).from; // the first day of that budget month
   note.value = income?.note ?? "";
   amountError.value = false;
   error.value = "";

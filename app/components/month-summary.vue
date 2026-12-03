@@ -11,6 +11,7 @@
       <li v-if="s.incomeTotal > 0" :class="{ over: s.net < 0 }">
         {{ t(s.net < 0 ? "summary_net_negative" : "summary_net", { net: formatNumber(Math.abs(s.net)) }) }}
       </li>
+      <li v-if="saved > 0">{{ t("summary_saved", { amount: formatNumber(saved) }) }}</li>
       <li v-if="s.left !== null" :class="{ over: s.left < 0 }">
         {{ t(s.left < 0 ? "summary_over" : "summary_left", { amount: formatNumber(Math.abs(s.left)) }) }}
       </li>
@@ -29,6 +30,7 @@
 
 <script lang="ts" setup>
 import { monthBounds, summarize } from "~/utils/monthSummary";
+import { SAVINGS_KEY, periodOfRecord } from "#shared/utils/period";
 
 const { t } = useI18n();
 const expensesStore = useExpensesStore();
@@ -37,7 +39,10 @@ const monthAmountStore = useMonthAmountStore();
 const { info } = useCategoryInfo();
 const { range, view, loading } = storeToRefs(expensesStore);
 
-// One calendar month, or the picked date range. Not narrowed by the category filter or the search.
+// Savings are deposits, not spending: they are summed apart from the expenses.
+const saved = computed(() => expensesStore.scoped.reduce((sum, e) => (e.cat === SAVINGS_KEY ? sum + e.amount : sum), 0));
+
+// One budget month (28th to 27th), or the picked date range. Not narrowed by the category filter or the search.
 const s = computed(() => {
   const r = range.value;
   const { y, m } = view.value;
@@ -45,15 +50,15 @@ const s = computed(() => {
   const prev = new Date(y, m - 1, 1);
   const prevMonthTotal = r
     ? null
-    : expensesStore.expenses.reduce(
-        (sum, e) => (e.y === prev.getFullYear() && e.m === prev.getMonth() ? sum + e.amount : sum),
-        0,
-      );
+    : expensesStore.expenses.reduce((sum, e) => {
+        const p = periodOfRecord(e);
+        return p.y === prev.getFullYear() && p.m === prev.getMonth() && e.cat !== SAVINGS_KEY ? sum + e.amount : sum;
+      }, 0);
   return summarize({
     from: period.from,
     to: period.to,
     today: expensesStore.todayISO,
-    expenses: expensesStore.scoped,
+    expenses: expensesStore.scoped.filter((e) => e.cat !== SAVINGS_KEY),
     incomeTotal: incomeStore.totalBetween(period.from, period.to),
     prevMonthTotal,
     mainAmount: r ? null : monthAmountStore.amountFor(y, m),

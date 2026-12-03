@@ -14,6 +14,8 @@ const MAX_MONTHS_BACK = 240; // a safety cap: 20 years of carry-over
  */
 export const rolloverFor = (opts: {
   base: number;
+  /** the base can differ per month (budgets are set month by month); when given it wins over `base` */
+  baseFor?: (y: number, m: number) => number;
   /** what was spent in the category in a month */
   spentIn: (y: number, m: number) => number;
   since: { y: number; m: number };
@@ -24,8 +26,10 @@ export const rolloverFor = (opts: {
   const first = Math.max(opts.since.y * 12 + opts.since.m, target - MAX_MONTHS_BACK);
   let carry = 0;
   for (let i = first; i < target; i++) {
-    const available = opts.base + carry;
-    carry = Math.max(0, round2(available - opts.spentIn(Math.floor(i / 12), i % 12)));
+    const yy = Math.floor(i / 12);
+    const mm = i % 12;
+    const available = (opts.baseFor ? opts.baseFor(yy, mm) : opts.base) + carry;
+    carry = Math.max(0, round2(available - opts.spentIn(yy, mm)));
   }
-  return { rollover: round2(carry), available: round2(opts.base + carry) };
+  return { rollover: round2(carry), available: round2((opts.baseFor ? opts.baseFor(opts.y, opts.m) : opts.base) + carry) };
 };

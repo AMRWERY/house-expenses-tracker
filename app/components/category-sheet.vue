@@ -55,10 +55,6 @@
             </div>
           </li>
         </ul>
-
-        <VButton block :disabled="!!pending" @click="sheet.startAdd()">
-          <app-icon name="plus" />{{ t("add_category") }}
-        </VButton>
       </template>
 
       <!-- Stays mounted (hidden) while saving, so a failed save returns to what was typed -->

@@ -75,7 +75,7 @@
               :key="`${view.y}-${view.m}-${g.cat}`"
               :cat="g.cat"
               :total="g.total"
-              :share="categoryGroups.length > 1 ? g.share : null"
+              :share="categoryGroups.length > 1 && g.cat !== SAVINGS_KEY ? g.share : null"
               :items="g.items"
               :pending="g.pending"
               :index="i + 1"
@@ -113,6 +113,8 @@
 </template>
 
 <script lang="ts" setup>
+import { SAVINGS_KEY } from "#shared/utils/period";
+
 const { t } = useI18n();
 const expensesStore = useExpensesStore();
 const sheetStore = useSheetStore();
@@ -138,6 +140,16 @@ const recurring = useRecurringStore();
 const incomeStore = useIncomeStore();
 
 sheetStore.openFromQuery(route.query);
+
+// A new budget month starts with a dialog for the salary and how to split it. It waits until the data is loaded, and also
+// opens if the data arrives after the page does.
+watch(
+  () => [monthAmount.loaded, expensesStore.loaded, expensesStore.view.y, expensesStore.view.m],
+  () => {
+    if (expensesStore.loaded) monthAmount.askIfNeeded();
+  },
+  { immediate: true },
+);
 
 if (route.query.sheet === "categories") categorySheetStore.open();
 

@@ -25,6 +25,10 @@
           <span>{{ t("ma_spent") }}</span>
           <b><animated-number :value="spent" /> {{ t("currency") }}</b>
         </div>
+        <div v-if="saved > 0" class="mamt-stat">
+          <span>{{ t("ma_saved") }}</span>
+          <b><animated-number :value="saved" /> {{ t("currency") }}</b>
+        </div>
         <div class="mamt-stat" :class="{ over: (left ?? 0) < 0 }">
           <span>{{ (left ?? 0) < 0 ? t("ma_over") : t("ma_left") }}</span>
           <b
@@ -62,8 +66,8 @@
       :aria-label="t('ma_ask_title', { month: monthLabel })"
     >
       <div class="mamt-ask-text">
-        <h2>{{ t("ma_ask_title", { month: monthLabel }) }}</h2>
-        <p>{{ t("ma_ask_hint") }}</p>
+        <h2>{{ t("plan_ask_title", { month: monthLabel }) }}</h2>
+        <p>{{ t("plan_ask_hint") }}</p>
       </div>
       <VButton @click="store.openSheet()">
         {{ t("ma_set") }}
@@ -79,7 +83,7 @@ const { t } = useI18n();
 const { monthLabel } = useDateLabels();
 
 const store = useMonthAmountStore();
-const { amount, spent, left, setAside, notSetAside, canAsk } =
+const { amount, spent, saved, left, setAside, notSetAside, canAsk } =
   storeToRefs(store);
 const { loading } = storeToRefs(useExpensesStore());
 const level = computed(() => (amount.value === null ? 0 : budgetLevel(spent.value, amount.value)));

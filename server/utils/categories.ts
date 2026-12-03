@@ -1,4 +1,5 @@
 import type { Tables } from "~/types/database.types";
+import { SAVINGS_KEY } from "#shared/utils/period";
 
 /**
  * Every account owns its categories as rows in `categories`. Seven are created for a new account
@@ -13,6 +14,7 @@ const DEFAULT_CATEGORIES: { key: string; color: string }[] = [
   { key: "education", color: "#06B6D4" },
   { key: "fun", color: "#F43F5E" },
   { key: "other", color: "#64748B" },
+  { key: SAVINGS_KEY, color: "#10B981" },
 ];
 export const DEFAULT_CATEGORY_KEYS = DEFAULT_CATEGORIES.map((c) => c.key);
 export const MAX_CATEGORIES = 30;
@@ -103,8 +105,26 @@ const ensureSeeded = async (scope: Scope) => {
   );
 };
 
+/**
+ * Every household has a "savings" category (money is put in it, never spent from it). Accounts created before it existed get it
+ * here, the first time their categories are listed. It cannot be deleted, so it is simply created when missing.
+ */
+const ensureSavings = async (scope: Scope) => {
+  const db = useSupabase();
+  const row = must(await db.from("categories").select("id").eq("household_id", scope.householdId).eq("key", SAVINGS_KEY).maybeSingle());
+  if (row) return;
+  const color = DEFAULT_CATEGORIES.find((c) => c.key === SAVINGS_KEY)!.color;
+  // Best effort: before the month_budgets migration is run the database refuses the "savings" key; listing must still work.
+  const { error } = await db.from("categories").upsert(
+    { user_id: scope.userId, household_id: scope.householdId, key: SAVINGS_KEY, name: null, color, icon: SAVINGS_KEY },
+    { onConflict: "household_id,key", ignoreDuplicates: true },
+  );
+  if (error) console.error("[supabase]", error.code, error.message);
+};
+
 export const listCategories = async (scope: Scope) => {
   await ensureSeeded(scope);
+  await ensureSavings(scope);
   const rows = must(
     await useSupabase().from("categories").select("*").eq("household_id", scope.householdId).order("created_at").order("id"),
   );
@@ -150,7 +170,10 @@ export const deleteCategory = async (scope: Scope, id: string) => {
   const target = rows.find((r) => r.id === id);
   if (!target) return null;
 
-  const others = rows.filter((r) => r.id !== id);
+  if (target.key === SAVINGS_KEY) throw createError({ statusCode: 409, message: "savings_required" });
+
+  // Expenses never move into "savings": it holds deposits, not spending.
+  const others = rows.filter((r) => r.id !== id && r.key !== SAVINGS_KEY);
   const fallback = others.find((r) => r.key === "other") ?? others[0];
 
   // The last category: nothing to move the expenses to. They keep their label, and the person must add a
