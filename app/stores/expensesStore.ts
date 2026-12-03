@@ -103,7 +103,7 @@ export const useExpensesStore = defineStore("expenses", () => {
     return [...seen.values()];
   });
 
-  /** The viewed month's expenses grouped by category (biggest spend first); inside a group, newest day first. */
+  /** The viewed month's expenses grouped by category (biggest spend first); inside a group, oldest day first. */
   const categoryGroups = computed(() => {
     const byCat = new Map<string, Expense[]>();
     items.value.forEach((e) => byCat.set(e.cat, [...(byCat.get(e.cat) ?? []), e]));
@@ -115,7 +115,8 @@ export const useExpensesStore = defineStore("expenses", () => {
     return [...byCat.entries()]
       .map(([cat, list]) => ({
         cat,
-        items: [...list].sort((a, b) => b.day - a.day || b.id - a.id),
+        // oldest first; by full date, because a budget month spans two calendar months (28 Nov comes before 1 Dec)
+        items: [...list].sort((a, b) => a.y - b.y || a.m - b.m || a.day - b.day || a.id - b.id),
         total: list.reduce((s, e) => s + e.amount, 0),
         pending: cat === pendingCat,
         /** whole percent of everything listed (the month, or the filtered category) */
