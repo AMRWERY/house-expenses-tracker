@@ -1,10 +1,5 @@
 <template>
-  <svg
-    class="ico"
-    viewBox="0 0 24 24"
-    aria-hidden="true"
-    v-html="ICONS[name]"
-  />
+  <img class="ico" :src="`/svg/${ICONS[name]}.svg`" alt="" aria-hidden="true" draggable="false" />
 </template>
 
 <script lang="ts" setup>

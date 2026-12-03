@@ -1,7 +1,7 @@
 <template>
   <aside class="sidebar">
     <div class="brand">
-      <span class="brand-ico"><app-icon name="wallet" /></span>
+      <img src="/svg/logo.svg" alt="logo" class="brand-ico" />
       <span>{{ t("app_title") }}</span>
     </div>
 
@@ -36,5 +36,6 @@
 
 <script lang="ts" setup>
 const { t } = useI18n();
+
 const { user } = storeToRefs(useAuthStore());
 </script>
