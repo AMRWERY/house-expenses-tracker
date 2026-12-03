@@ -890,6 +890,14 @@
   .btn-text:hover {
     background: var(--surface-alt);
   }
+  /* Inside a settings card the hover fill is a different shade from the card, so it looks like a second box: no fill there. */
+  .setting-card .btn-text:hover {
+    background: transparent;
+  }
+  .setting-card .btn-text {
+    min-height: 40px;
+    padding-block: 4px;
+  }
   .btn-text:active {
     transform: scale(0.97);
   }
